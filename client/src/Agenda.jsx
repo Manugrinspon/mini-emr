@@ -1,15 +1,6 @@
 import { useEffect, useState } from 'react';
-
-async function api(url, metodo = 'GET', cuerpo) {
-  const r = await fetch(url, {
-    method: metodo,
-    headers: cuerpo ? { 'Content-Type': 'application/json' } : undefined,
-    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-  });
-  const datos = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(datos.error || 'No se pudo completar la operación');
-  return datos;
-}
+import { api } from './api.js';
+import Historia from './Historia.jsx';
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
 const hora = (f) => new Date(f).toLocaleTimeString('es-AR', {
@@ -73,6 +64,8 @@ export default function Agenda({ rol }) {
   return (
     <>
       {aviso && <p role="status"><strong>{aviso}</strong></p>}
+
+      {rol === 'MEDICO' && <Historia pacientes={pacientes} />}
 
       <h2>Agenda</h2>
       <label>Fecha<input style={campo} type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
