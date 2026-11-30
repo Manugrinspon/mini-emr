@@ -48,6 +48,8 @@ function Evoluciones({ idPaciente }) {
   return (
     <>
       {aviso && <p role="status"><strong>{aviso}</strong></p>}
+      {/* key: si cambia la historia, el resumen anterior se descarta */}
+      <Resumen key={JSON.stringify(lista)} idPaciente={idPaciente} />
       <Editor etiqueta="Nueva evolución" boton="Guardar borrador"
         alEnviar={(t) => enviar(url, 'POST', t, 'Borrador guardado')} />
       {lista.length === 0 && <p>Sin evoluciones todavía.</p>}
@@ -67,6 +69,39 @@ function Evoluciones({ idPaciente }) {
         </article>
       ))}
     </>
+  );
+}
+
+function Resumen({ idPaciente }) {
+  const [dato, setDato] = useState(null);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  async function pedir() {
+    setDato(null);
+    setError('');
+    setCargando(true);
+    try {
+      setDato(await api(`/api/pacientes/${idPaciente}/resumen`, 'POST'));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  return (
+    <section style={{ marginBottom: 12 }}>
+      <button onClick={pedir} disabled={cargando}>{cargando ? 'Resumiendo...' : 'Resumir antecedentes'}</button>
+      {error && <p role="alert">{error}</p>}
+      {dato && (
+        <div style={{ ...caja, background: '#fff8e1', color: '#222', marginTop: 8 }}>
+          <strong>Generado por IA: verificar con la historia.</strong>
+          <p>{dato.resumen}</p>
+          <small>{dato.modelo} · {dato.ms} ms · tokens: {dato.tokens.entrada} de entrada, {dato.tokens.salida} de salida, {dato.tokens.total} en total</small>
+        </div>
+      )}
+    </section>
   );
 }
 

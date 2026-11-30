@@ -6,6 +6,7 @@ import { estadoBase } from './db.js';
 import { authRouter } from './auth.js';
 import { agendaRouter } from './agenda.js';
 import { historiaRouter } from './historia.js';
+import { resumenRouter } from './resumen.js';
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
@@ -31,6 +32,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api', agendaRouter);
 app.use('/api', historiaRouter);
+app.use('/api', resumenRouter);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
 
