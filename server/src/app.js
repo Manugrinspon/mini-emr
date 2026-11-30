@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { estadoBase } from './db.js';
 import { authRouter } from './auth.js';
+import { agendaRouter } from './agenda.js';
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
@@ -27,6 +28,7 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api', agendaRouter);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
 

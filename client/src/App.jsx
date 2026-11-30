@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Agenda from './Agenda.jsx';
 
 export default function App() {
   const [usuario, setUsuario] = useState(null);
@@ -45,7 +46,7 @@ export default function App() {
     }
   }
 
-  const estilo = { fontFamily: 'system-ui', padding: 24, maxWidth: 360, margin: '0 auto' };
+  const estilo = { fontFamily: 'system-ui', padding: 24, maxWidth: usuario ? 720 : 360, margin: '0 auto' };
   const campo = { display: 'block', width: '100%', boxSizing: 'border-box', padding: 8, margin: '4px 0 12px' };
 
   if (cargando) return <main style={estilo}>Cargando...</main>;
@@ -58,6 +59,7 @@ export default function App() {
         <>
           <p>Hola, {usuario.nombre} ({usuario.rol === 'MEDICO' ? 'Médico' : 'Secretaría'})</p>
           <button onClick={salir}>Cerrar sesión</button>
+          <Agenda rol={usuario.rol} />
         </>
       ) : (
         <form onSubmit={ingresar}>
