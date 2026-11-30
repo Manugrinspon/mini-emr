@@ -46,28 +46,38 @@ export default function App() {
     }
   }
 
-  const estilo = { fontFamily: 'system-ui', padding: 24, maxWidth: usuario ? 720 : 360, margin: '0 auto' };
-  const campo = { display: 'block', width: '100%', boxSizing: 'border-box', padding: 8, margin: '4px 0 12px' };
+  if (cargando) return <main>Cargando...</main>;
 
-  if (cargando) return <main style={estilo}>Cargando...</main>;
+  const alerta = error && <p className="error" role="alert">{error}</p>;
 
-  return (
-    <main style={estilo}>
-      <h1>Mini-EMR</h1>
-      {error && <p role="alert" style={{ color: '#b00020' }}>{error}</p>}
-      {usuario ? (
-        <>
-          <p>Hola, {usuario.nombre} ({usuario.rol === 'MEDICO' ? 'Médico' : 'Secretaría'})</p>
-          <button onClick={salir}>Cerrar sesión</button>
-          <Agenda rol={usuario.rol} />
-        </>
-      ) : (
-        <form onSubmit={ingresar}>
-          <label>Email<input style={campo} name="email" type="email" autoComplete="username" required /></label>
-          <label>Contraseña<input style={campo} name="password" type="password" autoComplete="current-password" required /></label>
+  if (!usuario) {
+    return (
+      <main className="ingreso">
+        <form className="tarjeta" onSubmit={ingresar}>
+          <h1>Mini-EMR</h1>
+          <p><small>Turnos e historias clínicas · solo datos ficticios</small></p>
+          {alerta}
+          <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+          <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>
           <button disabled={enviando}>{enviando ? 'Ingresando...' : 'Ingresar'}</button>
         </form>
-      )}
-    </main>
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <header className="barra">
+        <div>
+          <h1>Mini-EMR</h1>
+          <span>{usuario.nombre} ({usuario.rol === 'MEDICO' ? 'Médico' : 'Secretaría'})</span>
+          <button onClick={salir}>Cerrar sesión</button>
+        </div>
+      </header>
+      <main>
+        {alerta}
+        <Agenda rol={usuario.rol} />
+      </main>
+    </>
   );
 }
