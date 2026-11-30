@@ -1,12 +1,16 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { estadoBase } from './db.js';
+import { authRouter } from './auth.js';
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
 export const app = express();
+app.set('trust proxy', 1); // Render está delante: necesario para limitar por IP
 app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
 
 // Log de cada pedido: método, ruta, código y milisegundos (sin datos clínicos)
 app.use((req, res, next) => {
@@ -21,6 +25,8 @@ app.use((req, res, next) => {
 app.get('/api/health', async (req, res) => {
   res.json({ api: 'ok', base: await estadoBase() });
 });
+
+app.use('/api/auth', authRouter);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
 
