@@ -1,19 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import { Buscador, filtrar } from './Buscador.jsx';
 
 const fecha = (f) => new Date(f).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hourCycle: 'h23' });
+const MAXIMO = 8;
 
 export default function Historia({ pacientes }) {
   const [id, setId] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const resultados = filtrar(pacientes, busqueda);
+  const elegido = pacientes.find((p) => String(p.id) === id);
+
   return (
     <section className="tarjeta">
       <h2>Historia clínica (datos ficticios)</h2>
-      <label>Paciente
-        <select value={id} onChange={(e) => setId(e.target.value)}>
-          <option value="">Elegir...</option>
-          {pacientes.map((p) => <option key={p.id} value={p.id}>{p.apellido}, {p.nombre}</option>)}
-        </select>
-      </label>
+      <Buscador valor={busqueda} alCambiar={setBusqueda} />
+      {resultados.length === 0 && <p>Ningún paciente coincide con la búsqueda.</p>}
+      <ul className="turnos" aria-label="Pacientes">
+        {resultados.slice(0, MAXIMO).map((p) => {
+          const activo = String(p.id) === id;
+          return (
+            <li key={p.id}>
+              <span className="nombre">{p.apellido}, {p.nombre} <small>{p.dni}</small></span>
+              <button className={activo ? '' : 'secundario'} aria-pressed={activo} onClick={() => setId(String(p.id))}>
+                {activo ? 'Viendo' : 'Ver historia'}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {resultados.length > MAXIMO && <p><small>Mostrando {MAXIMO} de {resultados.length}. Escribí más para acotar.</small></p>}
+
+      {elegido && <h3 className="paciente-activo">Historia de {elegido.apellido}, {elegido.nombre}</h3>}
       {/* key: al cambiar de paciente no queda texto del anterior */}
       {id && <Evoluciones key={id} idPaciente={id} />}
     </section>
@@ -22,52 +40,88 @@ export default function Historia({ pacientes }) {
 
 function Evoluciones({ idPaciente }) {
   const [lista, setLista] = useState(null);
-  const [aviso, setAviso] = useState('');
+  const [aviso, setAviso] = useState(null);
   const url = `/api/pacientes/${idPaciente}/evoluciones`;
 
-  const cargar = useCallback(() => api(url).then(setLista).catch((e) => setAviso(e.message)), [url]);
+  const cargar = useCallback(
+    () => api(url).then(setLista).catch((e) => setAviso({ texto: e.message, ok: false })),
+    [url],
+  );
   useEffect(() => { cargar(); }, [cargar]);
 
   async function enviar(destino, metodo, texto, exito) {
-    setAviso('');
+    setAviso(null);
     try {
       await api(destino, metodo, { texto });
       await cargar();
-      setAviso(exito);
+      setAviso({ texto: exito, ok: true });
       return true;
     } catch (e) {
-      setAviso(e.message);
+      setAviso({ texto: e.message, ok: false });
       return false;
     }
   }
 
-  if (!lista) return <p>{aviso || 'Cargando historia...'}</p>;
+  if (!lista) return <p role="status">{aviso ? aviso.texto : 'Cargando historia...'}</p>;
+
+  const borradores = lista.filter((e) => e.estado === 'BORRADOR');
+  const firmadas = lista.filter((e) => e.estado === 'FIRMADA');
 
   return (
     <>
-      {aviso && <p className="aviso" role="status">{aviso}</p>}
+      {aviso && (
+        <p className={`mensaje aviso ${aviso.ok ? 'ok' : 'mal'}`} role={aviso.ok ? 'status' : 'alert'}>
+          {aviso.ok ? '✓ ' : '✕ '}{aviso.texto}
+        </p>
+      )}
       {/* key: si cambia la historia, el resumen anterior se descarta */}
       <Resumen key={JSON.stringify(lista)} idPaciente={idPaciente} />
       <Editor etiqueta="Nueva evolución" boton="Guardar borrador"
         alEnviar={(t) => enviar(url, 'POST', t, 'Borrador guardado')} />
       {lista.length === 0 && <p>Sin evoluciones todavía.</p>}
-      {lista.map((e) => (
-        <article key={e.id} className="evolucion">
-          <span className={`etiqueta ${e.estado.toLowerCase()}`}>{e.estado}</span>{' '}
-          <small>{fecha(e.createdAt)}{e.estado === 'FIRMADA' && ` · Firmada el ${fecha(e.firmadaEn)}`}</small>
-          {e.estado === 'BORRADOR' ? (
-            <Borrador evolucion={e} enviar={enviar} />
-          ) : (
-            <>
-              <p>{e.texto}</p>
-              {e.adendas.map((a) => <p key={a.id} className="adenda"><small>Adenda {fecha(a.createdAt)}</small><br />{a.texto}</p>)}
-              <Editor etiqueta="Agregar adenda" boton="Guardar adenda"
-                alEnviar={(t) => enviar(`/api/evoluciones/${e.id}/adendas`, 'POST', t, 'Adenda agregada')} />
-            </>
-          )}
+
+      {borradores.length > 0 && <h3>Borradores: sin firmar, se pueden editar</h3>}
+      {borradores.map((e) => (
+        <article key={e.id} className="evolucion borrador-card">
+          <Cabecera e={e} />
+          <Borrador evolucion={e} enviar={enviar} />
         </article>
       ))}
+
+      {firmadas.length > 0 && <h3>Firmadas: no se modifican, se corrigen con una adenda</h3>}
+      {firmadas.map((e) => <Firmada key={e.id} evolucion={e} enviar={enviar} />)}
     </>
+  );
+}
+
+function Cabecera({ e }) {
+  return (
+    <header className="cabecera-evolucion">
+      <strong>{fecha(e.createdAt)}</strong>{' '}
+      <span className={`etiqueta ${e.estado.toLowerCase()}`}>{e.estado}</span>
+      {e.estado === 'FIRMADA' && <small> · Firmada el {fecha(e.firmadaEn)}</small>}
+    </header>
+  );
+}
+
+function Firmada({ evolucion: e, enviar }) {
+  const [agregando, setAgregando] = useState(false);
+
+  async function guardar(texto) {
+    const ok = await enviar(`/api/evoluciones/${e.id}/adendas`, 'POST', texto, 'Adenda agregada');
+    if (ok) setAgregando(false);
+    return ok;
+  }
+
+  return (
+    <article className="evolucion firmada">
+      <Cabecera e={e} />
+      <p>{e.texto}</p>
+      {e.adendas.map((a) => <p key={a.id} className="adenda"><small>Adenda {fecha(a.createdAt)}</small><br />{a.texto}</p>)}
+      {agregando
+        ? <Editor etiqueta="Adenda" boton="Guardar adenda" alEnviar={guardar} alCancelar={() => setAgregando(false)} />
+        : <button className="secundario" onClick={() => setAgregando(true)}>Agregar adenda</button>}
+    </article>
   );
 }
 
@@ -92,7 +146,7 @@ function Resumen({ idPaciente }) {
   return (
     <section style={{ marginBottom: 12 }}>
       <button onClick={pedir} disabled={cargando}>{cargando ? 'Resumiendo...' : 'Resumir antecedentes'}</button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="mensaje mal" role="alert" style={{ marginTop: 8 }}>✕ {error}</p>}
       {dato && (
         <div className="evolucion resumen">
           <strong>Generado por IA: verificar con la historia.</strong>
@@ -104,7 +158,7 @@ function Resumen({ idPaciente }) {
   );
 }
 
-function Editor({ etiqueta, boton, alEnviar }) {
+function Editor({ etiqueta, boton, alEnviar, alCancelar }) {
   const [texto, setTexto] = useState('');
   async function enviar(e) {
     e.preventDefault();
@@ -116,6 +170,7 @@ function Editor({ etiqueta, boton, alEnviar }) {
         <textarea rows={3} required maxLength={5000} value={texto} onChange={(e) => setTexto(e.target.value)} />
       </label>
       <button>{boton}</button>
+      {alCancelar && <>{' '}<button type="button" className="secundario" onClick={alCancelar}>Cancelar</button></>}
     </form>
   );
 }

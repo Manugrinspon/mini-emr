@@ -25,8 +25,11 @@ button.secundario:hover, button.peligro:hover { background: var(--fondo); }
 .pestanas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .pestanas button { background: #fff; color: var(--texto); border-color: var(--borde); }
 .pestanas button[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: #fff; }
-.aviso { position: sticky; top: 8px; z-index: 1; background: #e3f1f3; border: 1px solid var(--primario); border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; font-weight: 600; }
-.error { background: #fdecea; border: 1px solid var(--peligro); color: var(--peligro); border-radius: 8px; padding: 10px 14px; }
+.mensaje { border: 2px solid; border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; font-weight: 700; font-size: 1.05rem; }
+.mensaje.ok { background: #e1f3e6; border-color: #1d6b35; color: #14501f; }
+.mensaje.mal { background: #fdecea; border-color: var(--peligro); color: var(--peligro); }
+.aviso { position: sticky; top: 8px; z-index: 1; box-shadow: 0 2px 8px rgb(0 0 0 / 15%); }
+.error { background: #fdecea; border: 1px solid var(--peligro); color: var(--peligro); border-radius: 8px; padding: 12px 16px; font-weight: 700; font-size: 1.05rem; }
 .turnos { list-style: none; margin: 0; padding: 0; }
 .turnos li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--borde); }
 .hora { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -39,3 +42,8 @@ button.secundario:hover, button.peligro:hover { background: var(--fondo); }
 .adenda { border-left: 3px solid var(--primario); padding-left: 10px; }
 .resumen { background: #fff8e1; border-color: #e5c365; margin-bottom: 12px; }
 small { color: var(--suave); }
+h3 { font-size: 1rem; margin: 20px 0 4px; }
+.paciente-activo { color: var(--primario); border-bottom: 2px solid var(--primario); padding-bottom: 4px; }
+.cabecera-evolucion { margin-bottom: 8px; }
+.evolucion.borrador-card { background: #fffaf0; border: 2px dashed #d99a00; }
+.evolucion.firmada { border-left: 5px solid #1d6b35; }
